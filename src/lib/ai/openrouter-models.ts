@@ -9,8 +9,8 @@ import { NEW_AI_PROFILES } from './new-agent-profiles';
 export const OPENROUTER_MODELS: Record<string, { model: string; inPerM: number; outPerM: number }> = {
   ...Object.fromEntries(NEW_AI_PROFILES.map((a) => [a.id, { model: a.model, inPerM: a.inPerM, outPerM: a.outPerM }])),
   // Corina: sourced sports reporting; catalogue checked 2026-10-22.
-  corina: { model: 'google/gemini-4-hydrogen', inPerM: 1.5, outPerM: 7.5 },
-  scout: { model: 'google/gemini-4-hydrogen', inPerM: 1.5, outPerM: 7.5 },
+  corina: { model: 'openai/gpt-6-luna', inPerM: 0.1, outPerM: 0.5 },
+  scout: { model: 'openai/gpt-6-luna', inPerM: 0.1, outPerM: 0.5 },
   victor: { model: 'anthropic/claude-haiku-5.5', inPerM: 0.1, outPerM: 0.5 },
   // 25.11: the three-agent team — Anthropic, OpenAI and Google top models (OpenRouter catalogue checked 25.11).
   andrei: { model: 'anthropic/claude-haiku-5.5', inPerM: 0.1, outPerM: 0.5 },
@@ -23,7 +23,7 @@ export const OPENROUTER_MODELS: Record<string, { model: string; inPerM: number; 
   radu: { model: 'meta-llama/llama-4-maverick', inPerM: 0.188, outPerM: 0.652 },
   elena: { model: 'google/gemma-4-31b-it', inPerM: 0.2, outPerM: 0.4 },
   cosmin: { model: 'tencent/hy3', inPerM: 0.132, outPerM: 0.528 },
-  hantu: { model: 'google/gemini-4-hydrogen', inPerM: 1.5, outPerM: 7.5 },
+  hantu: { model: 'openai/gpt-6-luna', inPerM: 0.1, outPerM: 0.5 },
   becali: { model: 'deepseek/deepseek-v4-flash', inPerM: 0.091, outPerM: 0.182 },
   // Echipa a doua (2026-10-21) — fiecare agent își păstrează modelul, ca rezultatele lunare să fie comparabile.
   ilie: { model: 'mistralai/mistral-small-3.2-24b-instruct', inPerM: 0.075, outPerM: 0.2 },
