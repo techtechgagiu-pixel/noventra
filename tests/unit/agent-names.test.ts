@@ -10,7 +10,7 @@ describe('model identities in historical generated text', () => {
     expect(cleanAgentText('Nova Iguaçu și Radu Marian')).toBe('Nova Iguaçu și Radu Marian');
     expect(cleanAgentText('Lucescu și Hagi contestă')).toBe('GPT-6.2 Sol și Claude Haiku 5.5 contestă');
     expect(cleanAgentText('M. Lucescu / Mx Lucescu')).toBe('GPT-6.2 Sol / Mx GPT-6.2 Sol');
-    expect(cleanAgentText('MIRCEA LUCESCU / Hanțu / Nova')).toBe('GPT-6.2 Sol / Gemini 4 Hydrogen / MiniMax M3.1 Flash');
+    expect(cleanAgentText('MIRCEA LUCESCU / Hanțu / Nova')).toBe('GPT-6.2 Sol / GPT-6 Luna / MiniMax M3.1 Flash');
   });
   it('cleans nested archived prose but preserves identifiers and sourced news', () => {
     const value={rationale:'Andrei, Cosmin și Mihai au dreptate',marketKey:'DC:1X',home:'Ianis Hagi FC',model:'nex-agi/nex-n2.5-pro',headlines:[{title:'Ianis Hagi revine',source:'Sport'}],rows:[{response:'Mircea Lucescu refuză'}]};
