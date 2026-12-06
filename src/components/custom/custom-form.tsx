@@ -72,7 +72,8 @@ export function CustomForm({ agents, topAgentIds = [], remaining = CUSTOM_LIMIT_
   const fromHours = dayWin ? dayWin.from : STOPS[fromI], toHours = dayWin ? dayWin.to : STOPS[toI];
   const win = toHours > 48 ? '7d' : toHours > 24 ? '48h' : '24h';
   const [minAgree, setMinAgree] = useState<number | null>(null); // owner request 06.11: null = automatic threshold
-  const [chosen, setChosen] = useState<string[]>(['andrei', 'hantu', 'robert']);
+  // 06.12 (owner): the whole team of six plays by default and the wizard no longer asks to pick agents (the classic view still lets him change it).
+  const [chosen, setChosen] = useState<string[]>(() => agents.map((a) => a.id).slice(0, MAX_CUSTOM_AGENTS));
   const [leagues, setLeagues] = useState<string[]>([]);
   // Owner request 30.10: a ticket made only of Counter-Strike matches, one tap away.
   const [sport, setSport] = useState<'football' | 'cs'>('football');
@@ -85,7 +86,7 @@ export function CustomForm({ agents, topAgentIds = [], remaining = CUSTOM_LIMIT_
   // Owner request 03.11: „Creează bilet” goes step by step (next, next, next); the defaults are all leagues and the usual period.
   const [wizard, setWizard] = useState(true);
   const [step, setStep] = useState(0);
-  const steps = useMemo<Step[]>(() => ['basics', 'interval', ...(sport === 'football' ? ['leagues' as const] : []), 'agents', 'finish'], [sport]);
+  const steps = useMemo<Step[]>(() => ['basics', 'interval', ...(sport === 'football' ? ['leagues' as const] : []), 'finish'], [sport]);
   const cur = steps[Math.min(step, steps.length - 1)];
   const [classicOpen, setClassicOpen] = useState(false);
   const optionsOpen = wizard ? cur === 'leagues' || cur === 'interval' || cur === 'finish' : classicOpen;
