@@ -63,7 +63,7 @@ export function CustomForm({ agents, topAgentIds = [], remaining = CUSTOM_LIMIT_
   const [legs, setLegs] = useState(4);
   const [fromI, setFromI] = useState(0); // owner request 31.10: from 20 minutes on by default
   const [toI, setToI] = useState(STOPS.indexOf(48));
-  const [bold, setBold] = useState(false); // owner request 10.11: accept higher prices so a big target can be reached
+  const [bold, setBold] = useState(true); // owner request 10.11: accept higher prices so a big target can be reached; on by default since 06.12 (the ticket must reach its target and number of matches)
   const [onlyMarkets, setOnlyMarkets] = useState<MarketFamilyId[]>([]); // owner request 05.11: none ticked = any market
   const [day, setDay] = useState<number | null>(null); // owner request 05.11: pick a whole day (today … in 3 days) instead of an interval
   const [minute, setMinute] = useState(0);
@@ -150,7 +150,7 @@ export function CustomForm({ agents, topAgentIds = [], remaining = CUSTOM_LIMIT_
           <div className="mt-2 flex flex-wrap gap-1.5">{TARGETS.map((t) => <button key={t} onClick={() => setTarget(t)} className={`chip ${target === t ? 'text-cyan' : 'text-muted'}`}>{t}</button>)}</div>
           <label className="mt-3 flex cursor-pointer items-start gap-2 border-t border-line pt-3 text-sm">
             <input type="checkbox" checked={bold} onChange={(e) => setBold(e.target.checked)} className="mt-0.5 h-4 w-4 accent-cyan" />
-            <span><span className="font-semibold">Riscă și cote mari</span><span className="mt-0.5 block text-[11px] text-muted">Agenții pot alege selecții cu cote mai mari și probabilitate mai mică. Util pentru cote țintă mari (de exemplu 1000). Crește riscul ca biletul să piardă.</span></span>
+            <span><span className="font-semibold">Riscă și cote mari</span><span className="mt-0.5 block text-[11px] text-muted">Agenții pot alege selecții cu cote mai mari și probabilitate mai mică, ca biletul să ajungă la cota și la numărul de meciuri cerute. Fără asta, biletul poate ieși mai scurt sau cu cota mult sub țintă. Crește riscul ca biletul să piardă.</span></span>
           </label>
           {sport === 'football' && <fieldset className="mt-3 border-t border-line pt-3">
             <legend className="sr-only">Tipul pronosticurilor de pe bilet</legend>
