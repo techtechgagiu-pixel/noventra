@@ -2,6 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { config, isProduction } from './config';
 import { one, query, SQL_NOW, timeCompare } from './db';
+import { OWNER_CUSTOM_LIMIT } from './slots';
 
 export const SESSION_COOKIE = 'bm_sid';
 const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
@@ -25,6 +26,11 @@ export async function createSession(userId: string, userAgent?: string, ownerCod
 
 /** Expiration and owner-code rotation take effect on every request. */
 export async function userFromToken(raw: string | undefined): Promise<User | null> {
+  const verified = await verifiedUser(raw);
+  return verified ?? (config.openAccess ? await openVisitor() : null);
+}
+
+async function verifiedUser(raw: string | undefined): Promise<User | null> {
   if (!raw || raw.length > 100 || !authConfigured()) return null;
   const r = await one<{ id: string; email: string; name: string | null; picture: string | null; sound_enabled: boolean; sound_volume: number; custom_daily_limit: number | null }>(
     `SELECT u.id,u.email,u.name,u.picture,u.custom_daily_limit,u.sound_enabled,u.sound_volume
@@ -32,6 +38,18 @@ export async function userFromToken(raw: string | undefined): Promise<User | nul
      WHERE s.id=$1 AND ${timeCompare('s.expires_at','>',SQL_NOW())} AND s.owner_code_hash=$2`,
     [sha256(raw), config.ownerAccessCodeHash]);
   return r ? { id: r.id, email: r.email, name: r.name, picture: r.picture, role: 'admin', soundEnabled: r.sound_enabled, soundVolume: r.sound_volume, customDailyLimit: r.custom_daily_limit ?? null } : null;
+}
+
+/**
+ * OPEN_ACCESS=1: whoever opens the site is the owner's account, but only as an ordinary user. The role is 'user' and the email is not in
+ * TICKET_REMOVE_EMAILS, so the Stake import, the import key and the admin pages (role admin / canSeeAccounts) keep asking for the code.
+ * The daily ticket limit is the owner's, since the owner is the one using the site this way.
+ */
+const OPEN_VISITOR_EMAIL = 'vizitator@primul11.local';
+async function openVisitor(): Promise<User | null> {
+  const owner = await ownerUser();
+  const r = await one<{ sound_enabled: boolean; sound_volume: number }>('SELECT sound_enabled,sound_volume FROM users WHERE id=$1', [owner.id]);
+  return { id: owner.id, email: OPEN_VISITOR_EMAIL, name: 'Vizitator', picture: null, role: 'user', soundEnabled: r?.sound_enabled ?? false, soundVolume: r?.sound_volume ?? 0.5, customDailyLimit: OWNER_CUSTOM_LIMIT };
 }
 
 /** Reuses the existing owner's identity and archive, only after verifying the permanent code. */

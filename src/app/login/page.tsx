@@ -9,7 +9,8 @@ const ERRORS: Record<string, string> = {
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ error?: string; cod?: string; next?: string }> }) {
   const { error, cod, next } = await searchParams;
-  if (await currentUser()) redirect(loginDestination(next));
+  // With OPEN_ACCESS the site opens without a code as an ordinary user; this page stays reachable to enter the code and become admin.
+  if ((await currentUser())?.role === 'admin') redirect(loginDestination(next));
   const custom = next === 'custom';
   const codes = authConfigured();
   const codeError = error === 'invalid' || (error === 'rate' && cod === '1');

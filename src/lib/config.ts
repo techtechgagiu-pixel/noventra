@@ -11,6 +11,8 @@ export const config = {
   databaseUrl: process.env.DATABASE_URL || '',
   authSecret: process.env.AUTH_SECRET || '',
   ownerAccessCodeHash: process.env.OWNER_ACCESS_CODE_HASH || '',
+  /** OPEN_ACCESS=1: the site opens without a code, as an ordinary (non-admin) user. Import, import key and admin still need the code. */
+  openAccess: process.env.OPEN_ACCESS === '1',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   /** Redirect registered at Google; may be the old domain, which forwards (308) to the app with the code. */
