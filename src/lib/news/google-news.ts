@@ -58,14 +58,13 @@ export const aboutThisFixture = (title: string, opponent: string) => !OTHER_FIXT
 export async function teamNews(team: string, kickoff: string, limit = 8, opponent?: string): Promise<{ items: NewsItem[]; errors: string[] }> {
   const errors: string[] = [];
   const all: NewsItem[] = [];
-  for (const lang of ['en', 'ro'] as const) {
-    try {
-      const xml = await sportsGet<string>(FEEDS[lang](QUERIES[lang](team)), { provider: 'gnews', ttlMs: 2 * 3600_000, as: 'text', timeoutMs: 12_000 });
-      all.push(...parseRss(xml, lang));
-    } catch (e) {
-      errors.push(`Știri ${lang}: ${(e as Error).message}`);
-    }
-  }
+  // 06.12: both languages are fetched at the same time (one after the other doubled the news wait of every match).
+  const langs = ['en', 'ro'] as const;
+  const feeds = await Promise.allSettled(langs.map((lang) => sportsGet<string>(FEEDS[lang](QUERIES[lang](team)), { provider: 'gnews', ttlMs: 2 * 3600_000, as: 'text', timeoutMs: 12_000 })));
+  feeds.forEach((r, i) => {
+    if (r.status === 'fulfilled') all.push(...parseRss(r.value, langs[i]));
+    else errors.push(`Știri ${langs[i]}: ${(r.reason as Error).message}`);
+  });
   const end = Math.min(Date.parse(kickoff), Date.now());
   const start = end - 10 * 24 * 3600_000;
   const seen = new Set<string>();
