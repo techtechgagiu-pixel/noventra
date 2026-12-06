@@ -212,7 +212,8 @@ Primești indicatori deja calculați din meciurile anterioare. Scrii, pentru fie
 
 /** 25.11 (owner): the team is three large models, each with its own part of the work. The other profiles stay
  * defined only so past predictions and statistics keep their names; they no longer vote. */
-export const ACTIVE_AGENT_IDS = ['andrei', 'hantu', 'robert'] as const;
+// 02.12: three cheap voters (DeepSeek, MiMo, Qwen at ~0.1-0.15 $/M) join the three main agents so a selection can reach consensus.
+export const ACTIVE_AGENT_IDS = ['andrei', 'hantu', 'robert', 'becali', 'alex', 'ioana'] as const;
 export const VOTING_AGENTS = AGENTS.filter((a) => (ACTIVE_AGENT_IDS as readonly string[]).includes(a.id)) as AgentDefinition[];
 export const RETIRED_AGENT_IDS = AGENTS.filter((a) => a.id !== 'scout' && a.id !== 'corina' && !(ACTIVE_AGENT_IDS as readonly string[]).includes(a.id)).map((a) => a.id);
 export const agentById = (id: string) => AGENTS.find((a) => a.id === id);

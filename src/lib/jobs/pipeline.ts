@@ -440,9 +440,11 @@ async function runAgent(job: JobRow, agent: AgentDefinition, ids: string[], roun
       if (!item) { await recordEvent(job.id, { type: 'AGENT_FAILED', stage, agentId: agent.id, fixtureId: s.fixture.id, payload: { round, error: 'Agentul nu a răspuns pentru acest meci (abținere).' } }); continue; }
       const from = source.get(item.fixtureId) ?? { provider: res.provider, model: res.model, requested: res.requestedModel, usedFallback: res.usedFallback };
       let pos = toPosition(agent.id, item, round, from.provider, from.model, validKeys.get(s.fixture.id)!);
-      // The news-only rule applies where there is news (football); for Counter-Strike he reads the same facts as everyone.
-      if (agent.id === 'hantu' && s.fixture.provider !== 'pandascore' && pos.decision === 'BET_CANDIDATE' && !(('evidence' in item ? item.evidence : []) as string[]).some((x) => /\[H\d+\]/.test(x))) {
-        await recordEvent(job.id, { type: 'VOTE_SET_ASIDE', stage, agentId: agent.id, fixtureId: s.fixture.id, payload: { marketKey: pos.marketKey, marketLabel: s.model.markets.find((m) => m.key === pos.marketKey)?.label ?? null, reason: 'Nemotron 3.5 Super VL lucrează doar din știri, dar nu a citat niciun titlu — votul devine NO BET' } });
+      // The Reporter works from news, and from the research brief and figures when there is none (his own prompt says so).
+      // 06.12: a vote is no longer thrown away because the "[H2]" tag is missing (it voided ~90% of his bets, so nothing reached consensus);
+      // it is set aside only when he gives no evidence at all.
+      if (agent.id === 'hantu' && s.fixture.provider !== 'pandascore' && pos.decision === 'BET_CANDIDATE' && !(('evidence' in item ? item.evidence : []) as string[]).some((x) => String(x).trim().length > 0)) {
+        await recordEvent(job.id, { type: 'VOTE_SET_ASIDE', stage, agentId: agent.id, fixtureId: s.fixture.id, payload: { marketKey: pos.marketKey, marketLabel: s.model.markets.find((m) => m.key === pos.marketKey)?.label ?? null, reason: 'Reporterul nu a dat nicio dovadă pentru vot — votul devine NO BET' } });
         pos = { ...pos, decision: 'NO_BET', marketKey: null, alternatives: [] };
       }
       const market = s.model.markets.find((m) => m.key === pos.marketKey) ?? null;
