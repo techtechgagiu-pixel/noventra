@@ -219,7 +219,7 @@ export async function customJobs(userId: string, limit = 20) {
     `SELECT j.id, j.slot, ${dialect("to_char(j.period_key,'YYYY-MM-DD')", 'j.period_key')} AS period_key, j.status, j.stage, j.target_odds, j.required_legs, j.config, j.created_at,
             t.id AS ticket_id, t.generation_status, t.actual_odds, t.outcome_status
      FROM ticket_generation_jobs j LEFT JOIN tickets t ON t.job_id=j.id
-     WHERE j.user_id=$1 AND substr(j.slot,1,7)='CUSTOM_' ORDER BY j.created_at DESC LIMIT $2`, [userId, limit]);
+     WHERE j.user_id=$1 AND substr(j.slot,1,7)='CUSTOM_' AND ${timeCompare('j.created_at', '>=', `'${config.learningSince}'`)} ORDER BY j.created_at DESC LIMIT $2`, [userId, limit]);
 }
 
 /** "Vino cu biletul tău": validates the user's own ticket against live prices and queues it for the agents. */

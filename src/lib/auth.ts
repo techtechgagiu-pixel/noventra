@@ -54,6 +54,10 @@ async function openVisitor(): Promise<User | null> {
 
 /** Reuses the existing owner's identity and archive, only after verifying the permanent code. */
 async function ownerUser() {
+  // 07.12: the open site and the code login must be the same account. The account of the latest code login wins (that is where
+  // the tickets are); the e-mail settings decide only before any code login (with two admin e-mails the first one hid every ticket).
+  const used = await one<{ id: string }>('SELECT user_id AS id FROM sessions WHERE owner_code_hash IS NOT NULL ORDER BY created_at DESC LIMIT 1');
+  if (used) return used;
   const email = (process.env.OWNER_EMAIL || config.adminEmails[0] || 'owner@primul11.local').toLowerCase();
   const row = await one<{ id: string }>('SELECT id FROM users WHERE lower(email)=$1 ORDER BY created_at LIMIT 1', [email]);
   if (row) return row;

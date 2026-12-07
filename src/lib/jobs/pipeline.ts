@@ -798,9 +798,6 @@ export function diversityFactor(fixtureUses: number, familyShare: number) { retu
 /** Keeps the order, but moves selections already used on the user's other open tickets for this match to the end. */
 export function preferUnused(keys: string[], used: Set<string>) { return [...keys.filter((k) => !used.has(k)), ...keys.filter((k) => used.has(k))]; }
 
-/** Upper bound for a custom ticket that needs extra matches to reach its target. */
-const MAX_CUSTOM_LEGS = 20;
-
 async function tryOptimize(job: JobRow) {
   const slot = slotById(job.slot);
   const policy = jobPolicy(job);
@@ -808,12 +805,8 @@ async function tryOptimize(job: JobRow) {
   const requiredLegs = job.config.custom ? job.config.custom.legs : slot ? slot.requiredLegs : Number(job.target_odds) >= 50 ? 12 : null;
   const base = { candidates: cands, target: Number(job.target_odds), tolerance: config.limits.targetTolerance, avoidFixtures: new Set(job.config.avoidFixtures ?? []), maxLegOdds: policy.maxOdds, variety: !job.config.varietyOverride };
   const result = optimizeTicket({ ...base, requiredLegs, minLegs: policy.minLegs, maxLegs: policy.maxLegs });
-  // Custom tickets (user decision 27.10): when the chosen number of matches cannot reach the target with the safe
-  // prices the agents validated, add more validated matches (up to MAX_CUSTOM_LEGS) instead of leaving it incomplete.
-  if (result.status !== 'COMPLETED' && job.config.custom && requiredLegs && cands.length > requiredLegs) {
-    const wider = optimizeTicket({ ...base, requiredLegs: null, minLegs: requiredLegs, maxLegs: Math.min(MAX_CUSTOM_LEGS, cands.length) });
-    if (wider.status === 'COMPLETED') return { cands, result: { ...wider, reason: `${wider.reason} Am adăugat ${wider.legs.length - requiredLegs} meciuri peste cele ${requiredLegs} alese, ca să atingem ținta cu cote sigure.` } };
-  }
+  // 07.12 (owner): a custom ticket keeps exactly the number of matches asked; extra matches are no longer added to reach the target
+  // ("Riscă și cote mari", on by default, lets the agents use higher prices instead).
   return { cands, result };
 }
 

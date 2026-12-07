@@ -13,6 +13,8 @@ export const config = {
   ownerAccessCodeHash: process.env.OWNER_ACCESS_CODE_HASH || '',
   /** OPEN_ACCESS=1: the site opens without a code, as an ordinary (non-admin) user. Import, import key and admin still need the code. */
   openAccess: process.env.OPEN_ACCESS === '1',
+  /** 07.12 (owner: "de la 0"): statistics, coaching, calibration and the analyses list count only from this moment (ISO, UTC). Older data stays in D1. */
+  learningSince: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/.test(process.env.LEARNING_SINCE ?? '') ? process.env.LEARNING_SINCE! : '2026-12-07T00:00:00Z',
   googleClientId: process.env.GOOGLE_CLIENT_ID || '',
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
   /** Redirect registered at Google; may be the old domain, which forwards (308) to the app with the code. */

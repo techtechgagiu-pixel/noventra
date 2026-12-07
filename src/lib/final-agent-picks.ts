@@ -1,4 +1,5 @@
-import { dialect } from './db';
+import { config } from './config';
+import { dialect, timeCompare } from './db';
 
 /** One final round per analysis, then the latest analysis of each match by each agent.
  * Select the final position BEFORE filtering bets/results, so a later NO_BET cannot revive an older win.
@@ -11,7 +12,8 @@ export type PickSport = 'football' | 'cs' | 'all';
  * so limiting the window to the matches a page needs (one ticket, one month) gives the same rows without ranking all
  * 55,000 predictions — that full ranking blocked the database for everyone. Never user-provided SQL. */
 export function finalAgentPicksCte(mine = false, sport: PickSport = 'football', fixtureScope = '') {
-  const where = [mine ? `(${dialect('$1::uuid', '$1')} IS NULL OR j.user_id=$1)` : '', sport === 'cs' ? "p.fixture_id LIKE 'ps:%'" : sport === 'football' ? "p.fixture_id NOT LIKE 'ps:%'" : '', fixtureScope].filter(Boolean);
+  // 07.12: learning starts from config.learningSince (a validated ISO literal, never user input); it also keeps the ranking small.
+  const where = [timeCompare('p.created_at', '>=', `'${config.learningSince}'`), mine ? `(${dialect('$1::uuid', '$1')} IS NULL OR j.user_id=$1)` : '', sport === 'cs' ? "p.fixture_id LIKE 'ps:%'" : sport === 'football' ? "p.fixture_id NOT LIKE 'ps:%'" : '', fixtureScope].filter(Boolean);
   return `WITH rounds_ranked AS (
     SELECT p.id,p.job_id,p.fixture_id,p.agent_id,p.round,p.created_at,
            ROW_NUMBER() OVER (PARTITION BY p.job_id,p.fixture_id,p.agent_id ORDER BY p.round DESC,p.id DESC) AS rn_round
