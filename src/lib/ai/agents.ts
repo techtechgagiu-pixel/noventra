@@ -1,4 +1,5 @@
 import { modelAgentName } from '../model-identities';
+import { KNOWLEDGE_BASE } from './knowledge-base';
 import { cleanAgentText } from '../agent-names';
 import { z } from 'zod';
 import { NEW_AI_PROFILES, type NewAiAgentId } from './new-agent-profiles';
@@ -7,7 +8,7 @@ import type { ModelRef } from './router';
 export type VotingAgentId = 'victor' | 'andrei' | 'mihai' | 'alex' | 'diana' | 'robert' | 'ioana' | 'radu' | 'elena' | 'cosmin' | 'hantu' | 'becali' | 'ilie' | 'sumudica' | 'petrescu' | 'stoica' | 'prunea' | 'porumboiu' | 'ianis' | 'dragusin' | 'man' | 'tamas' | NewAiAgentId;
 export type AgentId = VotingAgentId | 'scout' | 'corina';
 
-export const PROMPT_VERSION = 'v5.5-coaching';
+export const PROMPT_VERSION = 'v6-kb';
 
 export type AgentDefinition = {
   id: AgentId;
@@ -219,7 +220,7 @@ export const RETIRED_AGENT_IDS = AGENTS.filter((a) => a.id !== 'scout' && a.id !
 export const agentById = (id: string) => AGENTS.find((a) => a.id === id);
 
 export function systemPrompt(agent: AgentDefinition) {
-  return cleanAgentText(agent.id === 'scout' || agent.id === 'corina' ? agent.instructions : `${COMMON}\n\n${agent.instructions}\nSpecializare: ${agent.specialty}.\nLIMITELE TALE (verificate automat): cotă maximă ${agent.maxOdds.toFixed(2)}, probabilitate estimată minimă ${Math.round(agent.minProbability * 100)}%. Dacă nicio selecție nu le respectă, alegi NO_BET.`);
+  return cleanAgentText(agent.id === 'scout' || agent.id === 'corina' ? agent.instructions : `${COMMON}\n\n${agent.instructions}\nSpecializare: ${agent.specialty}.\nLIMITELE TALE (verificate automat): cotă maximă ${agent.maxOdds.toFixed(2)}, probabilitate estimată minimă ${Math.round(agent.minProbability * 100)}%. Dacă nicio selecție nu le respectă, alegi NO_BET.\n\n${KNOWLEDGE_BASE}`);
 }
 
 // ── Schemas ────────────────────────────────────────────────────
