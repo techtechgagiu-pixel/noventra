@@ -22,7 +22,8 @@ describe('memo (perf 07.11)', () => {
 describe('finalAgentPicksCte fixture scope', () => {
   it('adds the scope inside the ranking, next to the sport filter', () => {
     const sql = finalAgentPicksCte(false, 'all', 'p.fixture_id IN (SELECT fixture_id FROM agent_predictions WHERE job_id=$1)');
-    expect(sql).toMatch(/WHERE p\.fixture_id IN \(SELECT fixture_id FROM agent_predictions WHERE job_id=\$1\)\s+\), final_round/);
-    expect(finalAgentPicksCte(false, 'all')).not.toMatch(/j\.id=p\.job_id\s+WHERE/);
+    expect(sql).toMatch(/AND p\.fixture_id IN \(SELECT fixture_id FROM agent_predictions WHERE job_id=\$1\)\s+\), final_round/);
+    // 07.12: learning starts at config.learningSince, so the ranking always has that cutoff and nothing else without a scope.
+    expect(finalAgentPicksCte(false, 'all')).toMatch(/j\.id=p\.job_id\s+WHERE \S*p\.created_at\S*>=\S*'\d{4}-\d{2}-\d{2}T[^']+Z'\S*\s+\), final_round/);
   });
 });
