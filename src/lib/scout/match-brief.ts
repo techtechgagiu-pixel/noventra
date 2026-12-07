@@ -24,8 +24,12 @@ export type MatchBrief = {
   stakes?: { home: string | null; away: string | null };
   /** How Stake's main prices moved across the stored captures (06.11); null when there is a single capture or none. */
   movement?: string | null;
+  /** 07.12: numeric form over the last 5 matches: overall and at home for the home side, overall and away for the visitors. */
+  form?: { homeOverall: FormStats | null; homeAtHome: FormStats | null; awayOverall: FormStats | null; awayAway: FormStats | null; homeOverallList: BriefMatch[]; awayOverallList: BriefMatch[] };
   missing: string[];
 };
+/** Counts over a team's last matches (only completed matches before kickoff). */
+export type FormStats = { n: number; w: number; d: number; l: number; gf: number; ga: number; btts: number; over25: number; cleanSheets: number; failedToScore: number };
 export type RestInfo = { days: number; last14: number };
 
 type Obj = Record<string, unknown>;
@@ -97,6 +101,27 @@ export function stakesText(table: TableRow[], teamId: string | undefined): strin
 
 const fmtMatch = (m: HistoricalMatch): BriefMatch => ({ date: m.date, result: m.result, text: `${m.result === 'W' ? 'V' : m.result === 'D' ? 'E' : 'Î'} ${m.goalsFor}-${m.goalsAgainst} vs ${m.opponent}` });
 
+/** Pure: W/D/L, goals and goal patterns over the given matches (already sorted newest first and cut to 5). */
+export function formStats(ms: HistoricalMatch[]): FormStats | null {
+  if (!ms.length) return null;
+  const s: FormStats = { n: ms.length, w: 0, d: 0, l: 0, gf: 0, ga: 0, btts: 0, over25: 0, cleanSheets: 0, failedToScore: 0 };
+  for (const m of ms) {
+    if (m.result === 'W') s.w++; else if (m.result === 'D') s.d++; else s.l++;
+    s.gf += m.goalsFor; s.ga += m.goalsAgainst;
+    if (m.goalsFor > 0 && m.goalsAgainst > 0) s.btts++;
+    if (m.goalsFor + m.goalsAgainst > 2.5) s.over25++;
+    if (m.goalsAgainst === 0) s.cleanSheets++;
+    if (m.goalsFor === 0) s.failedToScore++;
+  }
+  return s;
+}
+const avg = (x: number, n: number) => (x / n).toFixed(1).replace('.', ',');
+/** "5 meciuri: 3V-1E-1Î · goluri 8-4 (1,6-0,8/meci) · GG 3/5 · peste 2,5: 2/5 · fără gol primit 2/5 · fără gol marcat 1/5" */
+export function formText(s: FormStats | null | undefined) {
+  if (!s) return 'n/d';
+  return `${s.n} meciuri: ${s.w}V-${s.d}E-${s.l}Î · goluri ${s.gf}-${s.ga} (${avg(s.gf, s.n)}-${avg(s.ga, s.n)}/meci) · GG ${s.btts}/${s.n} · peste 2,5: ${s.over25}/${s.n} · fără gol primit ${s.cleanSheets}/${s.n} · fără gol marcat ${s.failedToScore}/${s.n}`;
+}
+
 const ABSENCE = /injur|injury|ruled out|sidelined|suspend|ban\b|doubt|absent|miss(es|ing)?\b|accident|indisponibil|absen|suspendat|lipsește|lipsesc|out for/i;
 const FINANCE = /financ|debt|wage|salar|unpaid|administration|insolven|points deduct|datori|restan|faliment|sponsor|takeover|transfer ban/i;
 const FORM = /crisis|sacked|fired|manager|coach|antrenor|demis|criz|winless|unbeaten|streak|serie/i;
@@ -124,8 +149,12 @@ export function buildMatchBrief(input: {
   const recent = (ms: HistoricalMatch[]) => [...ms].filter(before).sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
   const h2h = input.summary ? h2hFromSummary(input.summary, input.kickoff) : [];
   const lineups = input.summary ? lineupsFromSummary(input.summary) : { home: null, away: null };
-  const homeAtHome = recent(input.homeMatches).filter((m) => m.venue === 'home').slice(0, 5).map(fmtMatch);
-  const awayAway = recent(input.awayMatches).filter((m) => m.venue === 'away').slice(0, 5).map(fmtMatch);
+  const homeHome5 = recent(input.homeMatches).filter((m) => m.venue === 'home').slice(0, 5);
+  const awayAway5 = recent(input.awayMatches).filter((m) => m.venue === 'away').slice(0, 5);
+  const homeAll5 = recent(input.homeMatches).slice(0, 5), awayAll5 = recent(input.awayMatches).slice(0, 5);
+  const homeAtHome = homeHome5.map(fmtMatch);
+  const awayAway = awayAway5.map(fmtMatch);
+  const form = { homeOverall: formStats(homeAll5), homeAtHome: formStats(homeHome5), awayOverall: formStats(awayAll5), awayAway: formStats(awayAway5), homeOverallList: homeAll5.map(fmtMatch), awayOverallList: awayAll5.map(fmtMatch) };
   const flags = newsFlags(input.home, input.away, input.news);
   const missing: string[] = [];
   if (!h2h.length) missing.push('Meciurile directe nu sunt disponibile la sursă.');
@@ -137,7 +166,7 @@ export function buildMatchBrief(input: {
   const table = tableFromSummary(input.summary);
   const rest = { home: restInfo(input.homeMatches, input.kickoff), away: restInfo(input.awayMatches, input.kickoff) };
   const stakes = { home: stakesText(table, input.homeTeamId), away: stakesText(table, input.awayTeamId) };
-  return { home: input.home, away: input.away, h2h, homeAtHome, awayAway, standings: input.standings, lineups, flags, rest, stakes, movement: input.movement ?? null, missing };
+  return { home: input.home, away: input.away, h2h, homeAtHome, awayAway, standings: input.standings, lineups, flags, rest, stakes, movement: input.movement ?? null, form, missing };
 }
 
 const pos = (s: MatchBrief['standings']['home']) => (s && s.rank ? `locul ${s.rank}${s.points !== null ? `, ${s.points} pct` : ''}${s.played ? ` din ${s.played} meciuri` : ''}` : 'n/d');
@@ -156,6 +185,12 @@ export function briefForPrompt(b: MatchBrief | undefined) {
     h2hUltimele5: form(b.h2h),
     gazdeleAcasaUltimele5: form(b.homeAtHome),
     oaspetiiDeplasareUltimele5: form(b.awayAway),
+    formaDetaliata: b.form ? {
+      [`${b.home} general (ultimele 5)`]: `${formText(b.form.homeOverall)} | ${form(b.form.homeOverallList)}`,
+      [`${b.home} acasă (ultimele 5)`]: formText(b.form.homeAtHome),
+      [`${b.away} general (ultimele 5)`]: `${formText(b.form.awayOverall)} | ${form(b.form.awayOverallList)}`,
+      [`${b.away} în deplasare (ultimele 5)`]: formText(b.form.awayAway),
+    } : undefined,
     clasament: `${b.home}: ${pos(b.standings.home)} · ${b.away}: ${pos(b.standings.away)}`,
     titulari: b.lineups.home && b.lineups.away ? `${b.home}: ${b.lineups.home.join(', ')} | ${b.away}: ${b.lineups.away.join(', ')}` : 'neanunțați',
     odihna: `${b.home}: ${restText(b.rest?.home ?? null)} · ${b.away}: ${restText(b.rest?.away ?? null)}`,
@@ -179,6 +214,10 @@ export function briefForChat(b: MatchBrief) {
     `⚔ Ultimele 5 directe: ${form(b.h2h)}`,
     `🏠 ${b.home} acasă (ultimele 5): ${form(b.homeAtHome)}`,
     `✈ ${b.away} în deplasare (ultimele 5): ${form(b.awayAway)}`,
+    ...(b.form ? [
+      `📋 ${b.home} general: ${formText(b.form.homeOverall)} · acasă: ${formText(b.form.homeAtHome)}`,
+      `📋 ${b.away} general: ${formText(b.form.awayOverall)} · deplasare: ${formText(b.form.awayAway)}`,
+    ] : []),
     `📊 Clasament: ${b.home} ${pos(b.standings.home)} · ${b.away} ${pos(b.standings.away)}`,
     `👕 Titulari: ${b.lineups.home && b.lineups.away ? `${b.home}${b.lineups.formationHome ? ` (${b.lineups.formationHome})` : ''}: ${b.lineups.home.join(', ')} · ${b.away}${b.lineups.formationAway ? ` (${b.lineups.formationAway})` : ''}: ${b.lineups.away.join(', ')}` : 'neanunțați încă'}`,
     `😴 Odihnă: ${b.home}: ${restText(b.rest?.home ?? null)} · ${b.away}: ${restText(b.rest?.away ?? null)}`,
