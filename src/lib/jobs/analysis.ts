@@ -130,6 +130,8 @@ let voteWeights: Map<string, number> | null = null;
 export function setVoteWeights(w: Map<string, number> | null) { voteWeights = w; }
 const weightOf = (agentId: string) => voteWeights?.get(agentId) ?? 1;
 const EPS = 1e-9;
+/** Selections that need the whole team (owner rule 12.12). */
+export const UNANIMOUS_KEYS: ReadonlySet<string> = new Set(['DC:X2', 'HDC:X2']);
 
 export function consensus(positions: FinalPosition[], threshold: number, totalAgents = 10, availableKeys?: Array<{ key: string; odds: number }>, pick: 'safest' | 'highest' | 'nearest' = 'safest', fixedVotes: number | null = null, aim?: number): ConsensusResult {
   const bets = positions.filter((p) => picksOf(p).length > 0);
@@ -147,7 +149,9 @@ export function consensus(positions: FinalPosition[], threshold: number, totalAg
   }).filter((s) => s.supporters.length > 0)
     .sort((a, b) => b.weight - a.weight || b.supporters.length - a.supporters.length || a.odds - b.odds || b.direct - a.direct);
   // Owner request 06.11: the ticket's owner fixes how many agents must back a selection (2..all); vote weights do not count then.
-  const enough = (s: { weight: number; supporters: string[] }) => (fixedVotes !== null ? s.supporters.length >= fixedVotes : s.weight >= required - EPS);
+  // Owner rule 12.12: X2 (draw or away, full time or first half) only when EVERY agent of the ticket backs it; an absent or NO_BET agent blocks it.
+  const enough = (s: { key: string; weight: number; supporters: string[] }) => (UNANIMOUS_KEYS.has(s.key) ? s.supporters.length >= totalAgents
+    : fixedVotes !== null ? s.supporters.length >= fixedVotes : s.weight >= required - EPS);
   // 'nearest': the backed price closest to what each leg needs, so the whole ticket lands near the target.
   const gap = (odds: number) => (aim && aim > 1 && odds > 1 ? Math.abs(Math.log(odds) - Math.log(aim)) : -odds);
   const qualified = pick === 'highest' || (pick === 'nearest' && !aim)
