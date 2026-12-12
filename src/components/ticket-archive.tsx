@@ -31,11 +31,11 @@ export function CreatorBadge({ c, small }: { c?: Creator; small?: boolean }) {
 const boostable = (t: { slot: string; generation_status: string; target_odds: number; actual_odds: number | null; job_status?: string; completed_boost?: boolean }) => t.slot.startsWith('CUSTOM_') && t.generation_status === 'COMPLETED' && !t.completed_boost && missedTarget(t.actual_odds, t.target_odds);
 const boosting = (t: { job_status?: string }) => ['QUEUED', 'RUNNING', 'WAITING'].includes(t.job_status ?? '');
 type T = { id: string; ticket_no?: number | null; slot: string; period_key: string; target_odds: number; actual_odds: number | null; leg_count: number; generation_status: string; outcome_status: string; created_at: string; creator?: Creator; job_id?: string; job_status?: string; completed_boost?: boolean; partialSelections?: IncompletePick[]; selections: Array<{ match: string; label: string; odds: number; outcome: string; market_key?: string; model_probability?: number | null; kickoff?: string | null; status?: string | null; home_score?: number | null; away_score?: number | null; clock?: string | null; score_at?: string | null }> };
-const FILTERS = [['all', 'Toate'], ['today', 'Azi'], ['yesterday', 'Ieri'], ['week', 'Săptămâna asta'], ['weekly', 'Biletul săptămânii'], ['PENDING', 'În așteptare'], ['WON', 'Verzi'], ['ONE_LOSS', 'Pierdute la un meci']] as const;
+const FILTERS = [['all', 'Toate'], ['today', 'Azi'], ['yesterday', 'Ieri'], ['week', 'Săptămâna asta'], ['weekly', 'Biletul săptămânii'], ['PENDING', 'În așteptare'], ['WON', 'Verzi'], ['ONE_LOSS', 'Pierdute la un meci'], ['LOST', 'Pierdute'], ['NO_BET', 'Fără selecții']] as const;
 const dayKey = (d: Date) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Bucharest' }).format(d);
 
 export function TicketArchive({ tickets, initialFilter = 'all', title = 'Bilete create', canRemove = false }: { tickets: T[]; initialFilter?: string; title?: string; canRemove?: boolean }) {
-  const visible = useMemo(() => tickets.filter((t) => archiveResult(t) !== null), [tickets]);
+  const visible = tickets; // 12.12: every created ticket is listed; the chips filter by result
   const [f, setF] = useState<string>(initialFilter);
   const [who, setWho] = useState<string>('all');
   const creators = useMemo(() => {
@@ -50,12 +50,12 @@ export function TicketArchive({ tickets, initialFilter = 'all', title = 'Bilete 
     if (who !== 'all' && who !== 'mine' && `${t.creator?.name}|${t.creator?.detail ?? ''}` !== who) return false;
     const d = dayKey(new Date(t.created_at));
     switch (f) { case 'today': return d === today; case 'yesterday': return d === yesterday; case 'week': return d >= monday; case 'weekly': return t.slot === 'WEEKLY_100';
-      case 'PENDING': case 'WON': case 'ONE_LOSS': return archiveResult(t) === f; default: return true; }
+      case 'PENDING': case 'WON': case 'ONE_LOSS': case 'LOST': case 'NO_BET': return archiveResult(t) === f; default: return true; }
   }), [visible, f, who, today, yesterday, monday]);
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end gap-3">
-        <div><h1 className="page-title">{title}</h1><p className="page-lead text-sm">Biletele în așteptare, cele verzi și cele pierdute la un singur meci. Se actualizează odată cu rezultatele; istoricul complet rămâne salvat.</p></div>
+        <div><h1 className="page-title">{title}</h1><p className="page-lead text-sm">Toate biletele create: în așteptare, verzi, pierdute și cele fără selecții. Se actualizează odată cu rezultatele.</p></div>
         <label className="ml-auto flex items-center gap-2 text-sm text-muted">Creat de
           <select value={who} onChange={(e) => setWho(e.target.value)} className="rounded-md border border-line bg-panel px-2 py-1.5 text-text">
             <option value="all">toată lumea ({visible.length})</option>
