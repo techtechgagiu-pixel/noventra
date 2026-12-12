@@ -20,4 +20,5 @@ export const KNOWLEDGE_BASE = `BAZA DE CUNOȘTINȚE A ECHIPEI (KB, actualizată 
 6. Cote mici (sub 1,25) au rar valoare: le alegi doar cu dovezi foarte puternice.
 7. Când biletul are mod „Riscă și cote mari”, poți urca la cote mai mari, dar regula 1 rămâne: tot ceri valoare pozitivă.
 8. Nu repeți aceeași selecție pe un meci deja jucat pe alt bilet deschis dacă ai o alternativă la fel de bună.
-9. Agenții învață de la zero din 07.12.2026: rezultatele de dinainte nu mai contează în coaching și statistici.`;
+9. Agenții învață de la zero din 07.12.2026: rezultatele de dinainte nu mai contează în coaching și statistici.
+10. X2 (egal sau oaspeți, la final sau la pauză) intră pe bilet DOAR dacă toți agenții biletului îl susțin; îl propui doar cu dovezi foarte clare.`;

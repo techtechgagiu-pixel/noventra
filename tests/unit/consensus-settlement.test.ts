@@ -80,11 +80,13 @@ describe('logical vote normalisation', () => {
     const noAh = consensus([pos('a', '1X2:AWAY'), pos('b', '1X2:AWAY'), pos('c', 'DC:X2'), pos('d', 'DC:X2'), pos('e', null), pos('f', null)], 4, 6, keys.filter((k) => !k.key.startsWith('AH')));
     expect(noAh).toMatchObject({ marketKey: 'DC:X2', votesFor: 4, directVotes: 2 });
   });
-  it('the 2.80 away win backed by 5 of 10 loses to Draw-or-Away backed by more agents', () => {
+  it('Draw-or-Away needs the whole team (rule 12.12): 7 of 10 leave the away win; 10 of 10 make X2 win', () => {
     const ten = ['victor', 'andrei', 'mihai', 'alex', 'diana', 'robert', 'ioana', 'radu', 'elena', 'cosmin'];
+    const keys2 = [{ key: '1X2:AWAY', odds: 2.8 }, { key: 'DC:X2', odds: 1.55 }];
     const votes = ten.map((a, i) => pos(a, i < 5 ? '1X2:AWAY' : i < 7 ? 'DC:X2' : null));
-    const c = consensus(votes, 3, 10, [{ key: '1X2:AWAY', odds: 2.8 }, { key: 'DC:X2', odds: 1.55 }]);
-    expect(c).toMatchObject({ marketKey: 'DC:X2', votesFor: 7 });
+    expect(consensus(votes, 3, 10, keys2)).toMatchObject({ marketKey: '1X2:AWAY', votesFor: 5 });
+    const all = ten.map((a, i) => pos(a, i < 5 ? '1X2:AWAY' : 'DC:X2'));
+    expect(consensus(all, 3, 10, keys2)).toMatchObject({ marketKey: 'DC:X2', votesFor: 10 });
   });
   it('cautious veto: when Victor and Robert both refuse, 3/10 is not enough (5 required)', () => {
     const v = (a: string, k: string | null) => pos(a, k);
@@ -133,11 +135,12 @@ describe('weekly COTĂ 100 picking', () => {
     const { characterViolation } = await import('@/lib/jobs/analysis');
     const keys = [{ key: '1X2:AWAY', odds: 1.9 }, { key: 'DC:X2', odds: 1.38 }];
     const votes = [pos('alex', '1X2:AWAY'), pos('andrei', '1X2:AWAY'), pos('cosmin', '1X2:AWAY'), pos('victor', 'DC:X2'), pos('robert', 'DC:X2')];
-    expect(consensus(votes, 3, 11, keys).marketKey).toBe('DC:X2');
+    // Rule 12.12: X2 would need all 11 agents, so the away win (3 votes) is the backed selection.
+    expect(consensus(votes, 3, 11, keys).marketKey).toBe('1X2:AWAY');
     expect(consensus(votes, 3, 11, keys, 'highest').marketKey).toBe('1X2:AWAY');
     // 10.11: custom tickets take the backed price closest to what each leg needs, not the biggest one.
     const wide = [...votes, pos('mihai', 'DC:X2')];
-    expect(consensus(wide, 3, 11, keys, 'nearest', null, 1.36).marketKey).toBe('DC:X2');
+    expect(consensus(wide, 3, 11, keys, 'nearest', null, 1.36).marketKey).toBe('1X2:AWAY'); // X2 lacks the whole team (rule 12.12)
     expect(consensus(wide, 3, 11, keys, 'nearest', null, 1.85).marketKey).toBe('1X2:AWAY');
     expect(consensus(wide, 3, 11, keys, 'nearest').marketKey).toBe('1X2:AWAY'); // without an aim it behaves like 'highest'
     const sandu = { name: 'Mircea Sandu', maxOdds: 1.55, minProbability: 0.6 };
